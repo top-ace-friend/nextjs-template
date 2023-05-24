@@ -3,7 +3,7 @@
  */
 import { useEffect } from "react";
 
-const useEnterKeyListener = ({ el, ctrl = false, alt= false }) => {
+const useEnterKeyListener = ({ el, ctrl = false, alt= false, system = '__useEnterKeyListener' }) => {
     useEffect(() => {
 
         const handlePressEnter = () => {
@@ -27,30 +27,44 @@ const useEnterKeyListener = ({ el, ctrl = false, alt= false }) => {
             simulateMouseClick(element);
         };
 
-        const listener = (event) => {
+       
+        let listener = () => void(0);
 
-            // Do not use `stopImmediatePropagation()` here, 
-            // otherwise other hooks that listen for Enter key may not work
 
-            if ( ctrl ) {
-                if ( (event.code === "Enter" || event.code === "NumpadEnter") && event.ctrlKey ) {
-                    handlePressEnter();
+        // Using "window" object to prevent duplicate keyboard events
+        if ( ! window[system] ) {
+            listener = (event) => {
+
+                // Do not use `stopImmediatePropagation()` here, 
+                // otherwise other hooks that listen for Enter key may not work
+                if ( ctrl ) {
+                    if ( (event.code === "Enter" || event.code === "NumpadEnter") && event.ctrlKey ) {
+                        handlePressEnter();
+                    }
+                } else if ( alt ) {
+                    if ( (event.code === "Enter" || event.code === "NumpadEnter") && event.altKey ) {
+                        handlePressEnter();
+                    } 
+                } else {
+                    if (event.code === "Enter" || event.code === "NumpadEnter") {
+                        handlePressEnter();
+                    }
                 }
-            } else if ( alt ) {
-                if ( (event.code === "Enter" || event.code === "NumpadEnter") && event.altKey ) {
-                    handlePressEnter();
-                } 
-            } else {
-                if (event.code === "Enter" || event.code === "NumpadEnter") {
-                    handlePressEnter();
-                }
-            }
 
-        };
-
-        document.addEventListener("keydown", listener);
+            };
+            document.addEventListener("keydown", listener);
+            window[system] = true;
+        }
+        
 
         return () => {
+
+
+            // When using the ".js" file of custom page to mount the CORE PROGRAM, 
+            // it is necessary to prevent repeated keyboard events
+            if ( ! window['CORE_PROGRAM'] ) window[system] = undefined;
+
+            //
             document.removeEventListener("keydown", listener);
         };
     }, [el, ctrl, alt]);
